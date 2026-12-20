@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Шикаку</title>
+
+<style>
+:root {
+    --bg: #101725;
+    --panel: #1b2638;
+    --accent: #61dfb1;
+    --text: #f2f5fa;
+    --muted: #9eacc0;
+    --grid: #34445a;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+    margin: 0;
+    padding:
+        max(12px, env(safe-area-inset-top))
+        max(12px, env(safe-area-inset-right))
+        max(12px, env(safe-area-inset-bottom))
+        max(12px, env(safe-area-inset-left));
+    min-height: 100vh;
+    min-height: 100dvh;
+    background:
+        radial-gradient(ellipse at top, #263750 0%, transparent 65%),
+        #101725;
+    color: var(--text);
+    font-family: system-ui, sans-serif;
+
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    overflow: hidden;
+}
+
+main {
+    width: 100%;
+    height: 100%;
+    max-height: 100vh;
+    max-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+}
+
+.panel {
+    background: linear-gradient(145deg,#202e43,#192538);
+    border: 1px solid #34445a;
+    border-radius: 20px;
+    padding: 14px;
+    margin-bottom: 10px;
+    box-shadow: 0 12px 35px #0004;
+
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    flex: 0 0 auto;
+}
+
+.controls label {
+    color: var(--muted);
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.size-input {
+    width: 54px;
+    text-align: center;
+    color: white;
+    background: #30425c;
+    border: 1px solid #465a76;
+    border-radius: 10px;
+    padding: 9px 6px;
+    font: inherit;
+    font-weight: 700;
+}
+
+.size-input::-webkit-outer-spin-button,
+.size-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.size-input[type=number] {
+    -moz-appearance: textfield;
+}
+
+.x-mark {
+    color: var(--muted);
+    font-weight: 700;
+}
+
+select, button {
+    border: none;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font: inherit;
+}
+
+button {
+    background: var(--accent);
+    color: #10251e;
+    font-weight: 750;
+    cursor: pointer;
+    transition: .15s;
+}
+
+button:active { transform: scale(.96); }
+
+button.icon {
+    background: #30425c;
+    color: var(--text);
+    padding: 10px 12px;
+    font-size: 16px;
+    line-height: 1;
+    min-width: 40px;
+}
+
+button.icon.active {
+    background: var(--accent);
+    color: #10251e;
+}
+
+#new {
+    position: relative;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+#new::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    width: var(--hold-progress, 0%);
+    background: #ffffff45;
+    pointer-events: none;
+    transition: width .05s linear;
+}
+
+#new > * { position: relative; z-index: 1; }
+
+#new.holding::before {
+    background: #ffffff65;
+}
+
+.stats {
+    display: flex;
+    justify-content: space-between;
+    margin: 12px 2px 10px;
+    font-size: 13px;
+    color: var(--muted);
+    flex: 0 0 auto;
+}
+
+#boardWrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+}
+
+#board {
+    display: grid;
+    width: var(--board-w, 320px);
+    height: var(--board-h, 640px);
+    gap: 3px;
+    padding: 5px;
+    background: #34445a;
+    border-radius: 12px;
+    grid-template-columns: repeat(var(--cols), minmax(0,1fr));
+    grid-template-rows: repeat(var(--rows), minmax(0,1fr));
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    position: relative;
+    transform-origin: center center;
+}
+
+#outlineLayer,
+#solutionLayer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+}
+
+#solutionLayer {
+    z-index: 15;
+    display: none;
+}
+
+#solutionLayer.visible { display: block; }
+
+.area-block {
+    position: absolute;
+    border-radius: 8px;
+    border: 3px solid #ffffff;
+    box-sizing: border-box;
+    pointer-events: none;
+    box-shadow:
+        inset 0 1px 0 #ffffff60,
+        inset 0 -2px 3px #00000018,
+        0 1px 2px #00000022,
+        0 0 0 1px #00000040;
+    transform-origin: center center;
+    will-change: transform, filter, opacity;
+}
+
+.solution-block {
+    position: absolute;
+    border-radius: 8px;
+    border: 3px dashed #ffffffcc;
+    box-sizing: border-box;
+    pointer-events: none;
+    background: var(--sol-color, #ffffffaa);
+    opacity: .72;
+    box-shadow: 0 0 0 1px #00000040;
+}
+
+#solutionHint {
+    position: absolute;
+    left: 50%;
+    bottom: 8px;
+    transform: translateX(-50%);
+    background: #000000a0;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 10px;
+    z-index: 30;
+    pointer-events: none;
+    display: none;
+    white-space: nowrap;
+}
+
+#solutionHint.visible { display: block; }
+
+.cell {
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #f0eee7;
+    color: #172033;
+    border-radius: 6px;
+    font-weight: 800;
+    font-size: var(--cell-font, 14px);
+    position: relative;
+    cursor: pointer;
+    transition: background .12s, box-shadow .12s;
+}
+
+.cell.clue {
+    color: #111827;
+    text-shadow: 0 1px 0 #ffffff80;
+    position: relative;
+    z-index: 10;
+    transition: color .25s ease;
+}
+
+.cell.filled.clue {
+    color: transparent;
+    text-shadow: none;
+}
+
+.cell.filled {
+    background: transparent;
+    box-shadow: none;
+}
+
+.cell.selected {
+    outline: 3px solid #ffffff;
+    z-index: 20;
+    box-shadow: 0 0 12px #ffffff90;
+}
+
+.cell.preview {
+    outline: 2px solid #ffffff;
+    z-index: 1;
+    box-shadow:
+        inset 0 1px 0 #ffffff80,
+        inset 0 -2px 3px #00000020,
+        0 3px 8px #00000040;
+}
+
+.message {
+    min-height: 22px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+    margin: 10px 0 4px;
+    flex: 0 0 auto;
+}
+
+.message.good { color: var(--accent); }
+.message.bad  { color: #ff8e8e; }
+
+#fireworks {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 50;
+    display: none;
+}
+
+#fireworks.active { display: block; }
+
+#winOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+#winOverlay.active {
+    display: flex;
+    pointer-events: auto;
+}
+
+#winButton {
+    font-size: 20px;
+    padding: 18px 36px;
+    border-radius: 18px;
+    background: var(--accent);
+    color: #10251e;
+    font-weight: 800;
+    box-shadow:
+        0 10px 30px #00000060,
+        0 0 0 4px #ffffff20;
+    animation: winPop .55s cubic-bezier(.2,1.4,.4,1) both;
+}
+
+#winButton:active { transform: scale(.95); }
+
+@keyframes winPop {
+    0%   { opacity: 0; transform: translateY(40px) scale(.6); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+body.fx-win .area-block {
+    animation: fx25-split 1.3s cubic-bezier(.4,0,.2,1) both;
+}
+
+@keyframes fx25-split {
+    0%   { transform: translate(0,0) scale(1); opacity: 1; }
+    35%  { transform: translate(calc(var(--dx) * 1.2), calc(var(--dy) * 1.2)) scale(1.05); opacity: 1; }
+    70%  { transform: translate(calc(var(--dx) * -0.3), calc(var(--dy) * -0.3)) scale(.95); opacity: 1; }
+    100% { transform: translate(0,0) scale(1); opacity: 1; }
+}
+
+@media(max-width:390px) {
+    .panel { padding: 9px; }
+    #winButton { font-size: 17px; padding: 15px 28px; }
+    .size-input { width: 46px; padding: 8px 4px; }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="fireworks"></canvas>
+
+<main>
+
+<section class="panel">
+
+    <div class="controls">
+        <label>
+            Поле
+            <input type="number" id="colsInput" class="size-input" value="6" min="2" max="30" inputmode="numeric">
+            <span class="x-mark">×</span>
+            <input type="number" id="rowsInput" class="size-input" value="12" min="2" max="30" inputmode="numeric">
+        </label>
+
+        <button id="new"><span>Новый уровень</span></button>
+        <button class="icon" id="fullscreen" title="На весь экран" aria-label="На весь экран">⛶</button>
+    </div>
+
+    <div class="stats">
+        <span id="level">Уровень 1</span>
+        <span id="progress">0 / 0 областей</span>
+    </div>
+
+    <div id="boardWrap">
+        <div id="board">
+            <div id="outlineLayer"></div>
+            <div id="solutionLayer"></div>
+            <div id="solutionHint">Подсказка: удерживайте, чтобы увидеть решение</div>
+        </div>
+    </div>
+
+    <div id="message" class="message">
+        Выбери два противоположных угла прямоугольника.
+    </div>
+
+</section>
+
+</main>
+
+<div id="winOverlay">
+    <button id="winButton">Новая игра</button>
+</div>
+
+<script>
+
+(() => {
+
+const board = document.getElementById('board');
+const boardWrap = document.getElementById('boardWrap');
+const outlineLayer = document.getElementById('outlineLayer');
+const solutionLayer = document.getElementById('solutionLayer');
+const solutionHint = document.getElementById('solutionHint');
+const colsInput = document.getElementById('colsInput');
+const rowsInput = document.getElementById('rowsInput');
+const newButton = document.getElementById('new');
+const fullscreenBtn = document.getElementById('fullscreen');
+const message = document.getElementById('message');
+const progress = document.getElementById('progress');
+const levelLabel = document.getElementById('level');
+
+const fireworksCanvas = document.getElementById('fireworks');
+const fwCtx = fireworksCanvas.getContext('2d');
+const winOverlay = document.getElementById('winOverlay');
+const winButton = document.getElementById('winButton');
+
+let cols = 6;
+let rows = 12;
+let clues = [];
+let solution = [];
+let placed = [];
+let first = null;
+let level = 1;
+let history = [];
+
+let pointerStart = null;
+let pointerCurrent = null;
+
+
+// ======================================
+// ПОЛНЫЙ ЭКРАН
+// ======================================
+
+function isFullscreen() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
+async function enterFullscreen() {
+    const el = document.documentElement;
+
+    try {
+        if (el.requestFullscreen) {
+            await el.requestFullscreen();
+        } else if (el.webkitRequestFullscreen) {
+            await el.webkitRequestFullscreen();
+        } else if (el.mozRequestFullScreen) {
+            await el.mozRequestFullScreen();
+        } else if (el.msRequestFullscreen) {
+            await el.msRequestFullscreen();
+        }
+    } catch (err) {
+        console.warn('Fullscreen недоступен:', err);
+    }
+}
+
+function exitFullscreen() {
+    if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+    } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+    } else if (document.mozCancelFullScreen) {
+        document.mozCancelFullScreen();
+    } else if (document.msExitFullscreen) {
+        document.msExitFullscreen();
+    }
+}
+
+fullscreenBtn.addEventListener('click', () => {
+    if (isFullscreen()) exitFullscreen();
+    else enterFullscreen();
+});
+
+function updateFullscreenButton() {
+    fullscreenBtn.classList.toggle('active', isFullscreen());
+    fullscreenBtn.textContent = isFullscreen() ? '⤢' : '⛶';
+    fullscreenBtn.title = isFullscreen() ? 'Выйти из полного экрана' : 'На весь экран';
+}
+
+document.addEventListener('fullscreenchange', () => {
+    updateFullscreenButton();
+    setTimeout(layoutBoard, 100);
+});
+
+document.addEventListener('webkitfullscreenchange', () => {
+    updateFullscreenButton();
+    setTimeout(layoutBoard, 100);
+});
+
+
+// ======================================
+// ЦВЕТА ОБЛАСТЕЙ (с учётом соседей)
+// ======================================
+
+const MIN_HUE_DIFF = 40;
+
+function baseHue(index) {
+    return (index * 137.5 + 15) % 360;
+}
+
+function hueDist(a, b) {
+    let d = Math.abs(a - b) % 360;
+    return d > 180 ? 360 - d : d;
+}
+
+function rectsTouch(a, b) {
+    return (
+        a.r <= b.r2 + 1 && a.r2 + 1 >= b.r &&
+        a.c <= b.c2 + 1 && a.c2 + 1 >= b.c
+    );
+}
+
+function getColorForArea(index, rect) {
+    const neighborHues = [];
+
+    for (let i = 0; i < placed.length; i++) {
+        if (i === index) continue;
+        if (rectsTouch(rect, placed[i])) {
+            neighborHues.push(baseHue(i));
+        }
+    }
+
+    let hue = baseHue(index);
+
+    if (neighborHues.length) {
+        let step = 0;
+        let candidate = hue;
+        let tries = 0;
+
+        while (tries < 36) {
+            const tooClose = neighborHues.some(
+                nh => hueDist(candidate, nh) < MIN_HUE_DIFF
+            );
+
+            if (!tooClose) break;
+
+            step++;
+            const offset = (step % 2 === 1 ? 1 : -1) * Math.ceil(step / 2) * 10;
+            candidate = (hue + offset + 360) % 360;
+
+            tries++;
+        }
+
+        hue = candidate;
+    }
+
+    return `hsl(${hue}, 65%, 82%)`;
+}
+
+
+// ======================================
+// ГЕНЕРАЦИЯ УРОВНЯ
+// ======================================
+
+const MAX_RECT_SIDE = 5;
+
+function isRemainderValid(grid, rows, cols) {
+    let start = null;
+    let emptyCount = 0;
+
+    for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+            if (grid[y][x] === -1) {
+                emptyCount++;
+                if (!start) start = { y, x };
+            }
+        }
+    }
+
+    if (emptyCount === 0) return true;
+
+    const visited = Array.from({ length: rows }, () => Array(cols).fill(false));
+    const queue = [start];
+    visited[start.y][start.x] = true;
+    let reached = 0;
+
+    while (queue.length) {
+        const { y, x } = queue.shift();
+        reached++;
+
+        const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+        for (const [dy, dx] of dirs) {
+            const ny = y + dy, nx = x + dx;
+            if (ny < 0 || ny >= rows || nx < 0 || nx >= cols) continue;
+            if (grid[ny][nx] !== -1 || visited[ny][nx]) continue;
+            visited[ny][nx] = true;
+            queue.push({ y: ny, x: nx });
+        }
+    }
+
+    if (reached !== emptyCount) return false;
+
+    for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+            if (grid[y][x] !== -1) continue;
+
+            let hasNeighbor = false;
+            const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+            for (const [dy, dx] of dirs) {
+                const ny = y + dy, nx = x + dx;
+                if (ny < 0 || ny >= rows || nx < 0 || nx >= cols) continue;
+                if (grid[ny][nx] === -1) { hasNeighbor = true; break; }
+            }
+
+            if (!hasNeighbor) return false;
+        }
+    }
+
+    return true;
+}
+
+function generate(C, R) {
+    cols = C;
+    rows = R;
+
+    // Обновляем поля ввода
+    colsInput.value = cols;
+    rowsInput.value = rows;
+
+    document.body.classList.remove('fx-win');
+    hideWinButton();
+    stopFireworks();
+    hideSolution();
+
+    const grid = Array.from(
+        {length:rows},
+        () => Array(cols).fill(-1)
+    );
+
+    const rects = [];
+
+    function fill(left) {
+        if (left === 0) return true;
+
+        let r = -1;
+        let c = -1;
+
+        outer:
+        for (let y = 0; y < rows; y++) {
+            for (let x = 0; x < cols; x++) {
+                if (grid[y][x] === -1) {
+                    r = y;
+                    c = x;
+                    break outer;
+                }
+            }
+        }
+
+        let choices = [];
+
+        for (let h = 1; h <= Math.min(MAX_RECT_SIDE, rows - r); h++) {
+            for (let w = 1; w <= Math.min(MAX_RECT_SIDE, cols - c); w++) {
+                if (h*w < 2) continue;
+
+                let valid = true;
+
+                for (let y = r; y < r+h && valid; y++) {
+                    for (let x = c; x < c+w; x++) {
+                        if (grid[y][x] !== -1) {
+                            valid = false;
+                            break;
+                        }
+                    }
+                }
+
+                if (valid) choices.push({h,w});
+            }
+        }
+
+        choices.sort(() => Math.random() - .5);
+
+        for (const q of choices) {
+            const id = rects.length;
+
+            for (let y = r; y < r+q.h; y++) {
+                for (let x = c; x < c+q.w; x++) {
+                    grid[y][x] = id;
+                }
+            }
+
+            rects.push({ r, c, h:q.h, w:q.w, id });
+
+            if (isRemainderValid(grid, rows, cols)) {
+                if (fill(left - q.h*q.w)) return true;
+            }
+
+            rects.pop();
+
+            for (let y = r; y < r+q.h; y++) {
+                for (let x = c; x < c+q.w; x++) {
+                    grid[y][x] = -1;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    let success = false;
+
+    for (let attempt = 0; attempt < 300; attempt++) {
+        rects.length = 0;
+        for (let y = 0; y < rows; y++) grid[y].fill(-1);
+        if (fill(rows * cols)) { success = true; break; }
+    }
+
+    if (!success) {
+        say('Ошибка генерации. Попробуй ещё раз.','bad');
+        return;
+    }
+
+    solution = rects.map(q => ({
+        r: q.r,
+        c: q.c,
+        r2: q.r + q.h - 1,
+        c2: q.c + q.w - 1,
+        h: q.h,
+        w: q.w
+    }));
+
+    clues = rects.map(q => {
+        const y = q.r + Math.floor(Math.random()*q.h);
+        const x = q.c + Math.floor(Math.random()*q.w);
+        return { r:y, c:x, value:q.h*q.w, rect:q.id };
+    });
+
+    placed = [];
+    history = [];
+    first = null;
+
+    render();
+    layoutBoard();
+}
+
+
+// ======================================
+// РАСЧЁТ РАЗМЕРА ПОЛЯ ПОД ЛЮБОЕ СООТНОШЕНИЕ
+// ======================================
+
+function layoutBoard() {
+    const wrapRect = boardWrap.getBoundingClientRect();
+    const availW = Math.max(0, wrapRect.width);
+    const availH = Math.max(0, wrapRect.height);
+
+    if (availW <= 0 || availH <= 0) return;
+
+    const gapPx = 3, padPx = 5;
+
+    // Подбираем размер клетки так, чтобы поле
+    // вписалось и по ширине, и по высоте,
+    // сохраняя пропорции cols : rows.
+    const maxCellW = (availW - padPx * 2 - gapPx * (cols - 1)) / cols;
+    const maxCellH = (availH - padPx * 2 - gapPx * (rows - 1)) / rows;
+
+    const cellSize = Math.max(4, Math.min(maxCellW, maxCellH));
+
+    const boardW = Math.max(40, cellSize * cols + gapPx * (cols - 1) + padPx * 2);
+    const boardH = Math.max(40, cellSize * rows + gapPx * (rows - 1) + padPx * 2);
+
+    board.style.setProperty('--board-w', boardW + 'px');
+    board.style.setProperty('--board-h', boardH + 'px');
+
+    // Шрифт числа пропорционален клетке
+    const fontSize = Math.max(8, Math.min(26, cellSize * 0.55));
+    board.style.setProperty('--cell-font', fontSize + 'px');
+
+    requestAnimationFrame(() => {
+        drawAreas();
+        drawSolution();
+    });
+}
+
+
+// ======================================
+// ОТРИСОВКА
+// ======================================
+
+function render() {
+    board.style.setProperty('--cols', cols);
+    board.style.setProperty('--rows', rows);
+
+    board.querySelectorAll('.cell').forEach(c => c.remove());
+
+    const owner = Array(rows * cols).fill(-1);
+
+    placed.forEach((p,i) => {
+        for (let y = p.r; y <= p.r2; y++) {
+            for (let x = p.c; x <= p.c2; x++) {
+                owner[y * cols + x] = i;
+            }
+        }
+    });
+
+    const clueMap = new Map(
+        clues.map(q => [q.r * cols + q.c, q])
+    );
+
+    for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+            const k = y * cols + x;
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.dataset.row = y;
+            cell.dataset.col = x;
+
+            if (owner[k] >= 0) cell.classList.add('filled');
+
+            const clue = clueMap.get(k);
+            if (clue) {
+                cell.textContent = clue.value;
+                cell.classList.add('clue');
+            }
+
+            if (first && first.r === y && first.c === x) {
+                cell.classList.add('selected');
+            }
+
+            board.appendChild(cell);
+        }
+    }
+
+    progress.textContent =
+        `${placed.length} / ${clues.length} областей`;
+
+    levelLabel.textContent = `Уровень ${level}`;
+
+    requestAnimationFrame(() => {
+        drawAreas();
+        drawSolution();
+    });
+}
+
+
+// ======================================
+// ОТРИСОВКА ГОТОВЫХ ОБЛАСТЕЙ
+// ======================================
+
+function drawAreas() {
+    outlineLayer.innerHTML = '';
+    if (!placed.length) return;
+
+    const boardRect = board.getBoundingClientRect();
+    const boardCx = boardRect.width / 2;
+    const boardCy = boardRect.height / 2;
+
+    placed.forEach((p, index) => {
+        const tlCell = board.querySelector(
+            `.cell[data-row="${p.r}"][data-col="${p.c}"]`
+        );
+        const brCell = board.querySelector(
+            `.cell[data-row="${p.r2}"][data-col="${p.c2}"]`
+        );
+
+        if (!tlCell || !brCell) return;
+
+        const tl = tlCell.getBoundingClientRect();
+        const br = brCell.getBoundingClientRect();
+
+        const el = document.createElement('div');
+        el.className = 'area-block';
+
+        el.style.left = (tl.left - boardRect.left) + 'px';
+        el.style.top = (tl.top - boardRect.top) + 'px';
+        el.style.width = (br.right - tl.left) + 'px';
+        el.style.height = (br.bottom - tl.top) + 'px';
+        el.style.background = p.color;
+
+        const cx = (tl.left + br.right) / 2 - boardRect.left;
+        const cy = (tl.top + br.bottom) / 2 - boardRect.top;
+
+        el.style.setProperty('--dx', ((cx - boardCx) * 1.6) + 'px');
+        el.style.setProperty('--dy', ((cy - boardCy) * 1.6) + 'px');
+
+        el.style.animationDelay = (index * 0.02) + 's';
+
+        outlineLayer.appendChild(el);
+    });
+}
+
+
+// ======================================
+// ПОКАЗ РЕШЕНИЯ (ПОДСКАЗКА)
+// ======================================
+
+let solutionVisible = false;
+
+function showSolution() {
+    if (!solution.length) return;
+
+    solutionVisible = true;
+    drawSolution();
+    solutionLayer.classList.add('visible');
+    solutionHint.textContent = 'Подсказка — решение уровня';
+    solutionHint.classList.add('visible');
+    say('Подсказка: показано решение уровня.', 'good');
+}
+
+function hideSolution() {
+    solutionVisible = false;
+    solutionLayer.classList.remove('visible');
+    solutionHint.classList.remove('visible');
+    solutionLayer.innerHTML = '';
+}
+
+function drawSolution() {
+    if (!solutionVisible) return;
+
+    solutionLayer.innerHTML = '';
+
+    const boardRect = board.getBoundingClientRect();
+
+    solution.forEach((p, index) => {
+        const tlCell = board.querySelector(
+            `.cell[data-row="${p.r}"][data-col="${p.c}"]`
+        );
+        const brCell = board.querySelector(
+            `.cell[data-row="${p.r2}"][data-col="${p.c2}"]`
+        );
+
+        if (!tlCell || !brCell) return;
+
+        const tl = tlCell.getBoundingClientRect();
+        const br = brCell.getBoundingClientRect();
+
+        const el = document.createElement('div');
+        el.className = 'solution-block';
+
+        el.style.left = (tl.left - boardRect.left) + 'px';
+        el.style.top = (tl.top - boardRect.top) + 'px';
+        el.style.width = (br.right - tl.left) + 'px';
+        el.style.height = (br.bottom - tl.top) + 'px';
+
+        el.style.setProperty('--sol-color', `hsl(${(index * 137.5 + 15) % 360}, 70%, 75%)`);
+
+        solutionLayer.appendChild(el);
+    });
+}
+
+
+// ======================================
+// ПОДСВЕТКА ПРЕДПРОСМОТРА
+// ======================================
+
+function showPreview(end) {
+    board.querySelectorAll('.preview').forEach(cell => {
+        cell.classList.remove('preview');
+        cell.style.background = '';
+    });
+
+    if (!pointerStart || !end) return;
+
+    const r1 = Math.min(pointerStart.r, end.r);
+    const r2 = Math.max(pointerStart.r, end.r);
+    const c1 = Math.min(pointerStart.c, end.c);
+    const c2 = Math.max(pointerStart.c, end.c);
+
+    const previewRect = { r: r1, c: c1, r2: r2, c2: c2 };
+    const previewColor = getColorForArea(placed.length, previewRect);
+
+    board.querySelectorAll('.cell').forEach(cell => {
+        const r = Number(cell.dataset.row);
+        const c = Number(cell.dataset.col);
+
+        if (r >= r1 && r <= r2 && c >= c1 && c <= c2) {
+            cell.classList.add('preview');
+            cell.style.background = previewColor;
+        }
+    });
+}
+
+function say(text, kind='') {
+    message.textContent = text;
+    message.className = 'message ' + kind;
+}
+
+function findPlacedByCell(r,c) {
+    for (let i = 0; i < placed.length; i++) {
+        const p = placed[i];
+        if (r >= p.r && r <= p.r2 && c >= p.c && c <= p.c2) return i;
+    }
+    return -1;
+}
+
+function tap(r,c) {
+    if (!first) {
+        first = {r,c};
+        render();
+        say('Теперь выбери противоположный угол.');
+        return;
+    }
+
+    if (first.r === r && first.c === c) {
+        first = null;
+        render();
+        say('Выбор отменён.');
+        return;
+    }
+
+    const a = {
+        r:Math.min(first.r,r),
+        c:Math.min(first.c,c),
+        r2:Math.max(first.r,r),
+        c2:Math.max(first.c,c)
+    };
+
+    first = null;
+
+    const cells = [];
+    for (let y = a.r; y <= a.r2; y++) {
+        for (let x = a.c; x <= a.c2; x++) {
+            cells.push(y * cols + x);
+        }
+    }
+
+    const existing = new Set();
+    placed.forEach(p => {
+        for (let y = p.r; y <= p.r2; y++) {
+            for (let x = p.c; x <= p.c2; x++) {
+                existing.add(y * cols + x);
+            }
+        }
+    });
+
+    if (cells.some(k => existing.has(k))) {
+        render();
+        say('Эта область пересекается с другой!','bad');
+        return;
+    }
+
+    const contained = clues.filter(q =>
+        q.r >= a.r && q.r <= a.r2 &&
+        q.c >= a.c && q.c <= a.c2
+    );
+
+    if (contained.length !== 1) {
+        render();
+        say('В области должно быть ровно одно число.','bad');
+        return;
+    }
+
+    const area = (a.r2 - a.r + 1) * (a.c2 - a.c + 1);
+
+    if (area !== contained[0].value) {
+        render();
+        say(`Площадь ${area}, а нужно ${contained[0].value}.`,'bad');
+        return;
+    }
+
+    a.color = getColorForArea(placed.length, a);
+
+    history.push(placed.slice());
+    placed.push(a);
+
+    render();
+
+    if (placed.length === clues.length) {
+        check();
+    } else {
+        say('Область создана!','good');
+    }
+}
+
+
+// ======================================
+// СЕНСОРНОЕ УПРАВЛЕНИЕ ПОЛЕМ
+// ======================================
+
+function cellAtPoint(x,y) {
+    const el = document.elementFromPoint(x,y);
+    const cell = el && el.closest ? el.closest('.cell') : null;
+    if (!cell || !board.contains(cell)) return null;
+    return {
+        r:Number(cell.dataset.row),
+        c:Number(cell.dataset.col)
+    };
+}
+
+board.addEventListener('pointerdown', e => {
+    const cell = cellAtPoint(e.clientX, e.clientY);
+    if (!cell) return;
+
+    if (solutionVisible) hideSolution();
+
+    pointerStart = cell;
+    pointerCurrent = cell;
+
+    try { board.setPointerCapture(e.pointerId); } catch (_) {}
+
+    showPreview(cell);
+    e.preventDefault();
+});
+
+board.addEventListener('pointermove', e => {
+    if (!pointerStart) return;
+    const cell = cellAtPoint(e.clientX, e.clientY);
+    if (!cell) return;
+    pointerCurrent = cell;
+    showPreview(cell);
+    e.preventDefault();
+});
+
+board.addEventListener('pointerup', e => {
+    if (!pointerStart) return;
+
+    const start = pointerStart;
+    const end =
+        cellAtPoint(e.clientX, e.clientY) ||
+        pointerCurrent ||
+        start;
+
+    pointerStart = null;
+    pointerCurrent = null;
+
+    showPreview(null);
+
+    if (start.r === end.r && start.c === end.c) {
+        const idx = findPlacedByCell(end.r, end.c);
+
+        if (idx >= 0) {
+            history.push(placed.slice());
+            placed.splice(idx, 1);
+            first = null;
+            render();
+            say('Область удалена.');
+            e.preventDefault();
+            return;
+        }
+
+        tap(end.r, end.c);
+    } else if (first) {
+        tap(end.r, end.c);
+    } else {
+        tap(start.r, start.c);
+        tap(end.r, end.c);
+    }
+
+    e.preventDefault();
+});
+
+board.addEventListener('pointercancel', () => {
+    pointerStart = null;
+    pointerCurrent = null;
+    showPreview(null);
+});
+
+
+// ======================================
+// ПРОВЕРКА ПОБЕДЫ
+// ======================================
+
+function check() {
+    const covered = Array(rows * cols).fill(0);
+
+    placed.forEach(p => {
+        for (let y = p.r; y <= p.r2; y++) {
+            for (let x = p.c; x <= p.c2; x++) {
+                covered[y * cols + x]++;
+            }
+        }
+    });
+
+    if (
+        covered.every(v => v === 1) &&
+        placed.length === clues.length
+    ) {
+        say('Победа! Отличная работа!','good');
+
+        document.body.classList.add('fx-win');
+
+        setTimeout(() => {
+            startFireworks();
+            showWinButton();
+        }, 1300);
+    } else {
+        say('Поле ещё не полностью закрыто.','bad');
+    }
+}
+
+
+// ======================================
+// САЛЮТ
+// ======================================
+
+const particles = [];
+let fwRunning = false;
+let fwLastTime = 0;
+let fwSpawnTimer = 0;
+
+function startFireworks() {
+    fireworksCanvas.classList.add('active');
+    resizeFireworks();
+    particles.length = 0;
+
+    if (fwRunning) return;
+    fwRunning = true;
+
+    fwLastTime = performance.now();
+    fwSpawnTimer = 0;
+
+    spawnBurst();
+    setTimeout(spawnBurst, 250);
+    setTimeout(spawnBurst, 500);
+
+    requestAnimationFrame(fwLoop);
+}
+
+function stopFireworks() {
+    fwRunning = false;
+    particles.length = 0;
+    fireworksCanvas.classList.remove('active');
+    fwCtx.clearRect(0, 0, fireworksCanvas.width, fireworksCanvas.height);
+}
+
+function resizeFireworks() {
+    const dpr = window.devicePixelRatio || 1;
+    fireworksCanvas.width = Math.floor(window.innerWidth * dpr);
+    fireworksCanvas.height = Math.floor(window.innerHeight * dpr);
+    fireworksCanvas.style.width = window.innerWidth + 'px';
+    fireworksCanvas.style.height = window.innerHeight + 'px';
+    fwCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function spawnBurst() {
+    if (!fwRunning) return;
+
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+
+    const cx = w * (0.15 + Math.random() * 0.7);
+    const cy = h * (0.15 + Math.random() * 0.45);
+
+    const hue = Math.floor(Math.random() * 360);
+    const count = 50 + Math.floor(Math.random() * 40);
+    const speedBase = 2.5 + Math.random() * 2;
+
+    for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = speedBase * (0.4 + Math.random() * 0.9);
+
+        particles.push({
+            x: cx, y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            decay: 0.008 + Math.random() * 0.012,
+            color: `hsl(${hue + (Math.random() * 40 - 20)}, 90%, ${60 + Math.random() * 20}%)`,
+            size: 1.2 + Math.random() * 1.8
+        });
+    }
+}
+
+function fwLoop(now) {
+    if (!fwRunning) return;
+
+    const dt = Math.min(50, now - fwLastTime);
+    fwLastTime = now;
+
+    fwSpawnTimer += dt;
+    if (fwSpawnTimer > 450) {
+        fwSpawnTimer = 0;
+        spawnBurst();
+    }
+
+    fwCtx.globalCompositeOperation = 'source-over';
+    fwCtx.fillStyle = 'rgba(16, 23, 37, 0.18)';
+    fwCtx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+
+    fwCtx.globalCompositeOperation = 'lighter';
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.045;
+        p.vx *= 0.992;
+        p.vy *= 0.992;
+        p.life -= p.decay;
+
+        if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+        }
+
+        fwCtx.globalAlpha = Math.max(0, p.life);
+        fwCtx.fillStyle = p.color;
+        fwCtx.beginPath();
+        fwCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        fwCtx.fill();
+    }
+
+    fwCtx.globalAlpha = 1;
+    requestAnimationFrame(fwLoop);
+}
+
+
+// ======================================
+// КНОПКА ПОБЕДЫ
+// ======================================
+
+function showWinButton() {
+    winOverlay.classList.add('active');
+}
+
+function hideWinButton() {
+    winOverlay.classList.remove('active');
+}
+
+winButton.onclick = () => {
+    hideWinButton();
+    stopFireworks();
+
+    document.body.classList.remove('fx-win');
+
+    level = 1;
+
+    const C = clampSize(+colsInput.value, 2, 30);
+    const R = clampSize(+rowsInput.value, 2, 30);
+
+    generate(C, R);
+
+    say('Новая игра начата!','good');
+};
+
+
+// ======================================
+// ВВОД РАЗМЕРА
+// ======================================
+
+function clampSize(v, min, max) {
+    v = Math.round(Number(v));
+    if (!Number.isFinite(v)) v = min;
+    return Math.max(min, Math.min(max, v));
+}
+
+function applySizeFromInputs(incrementLevel) {
+    const C = clampSize(+colsInput.value, 2, 30);
+    const R = clampSize(+rowsInput.value, 2, 30);
+
+    colsInput.value = C;
+    rowsInput.value = R;
+
+    hideWinButton();
+    stopFireworks();
+    hideSolution();
+
+    document.body.classList.remove('fx-win');
+
+    if (incrementLevel) level++;
+
+    generate(C, R);
+
+    say('Размер поля изменён!');
+}
+
+colsInput.addEventListener('change', () => applySizeFromInputs(true));
+rowsInput.addEventListener('change', () => applySizeFromInputs(true));
+
+colsInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+        colsInput.blur();
+    }
+});
+
+rowsInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+        rowsInput.blur();
+    }
+});
+
+
+// ======================================
+// КНОПКА «НОВЫЙ УРОВЕНЬ» + УДЕРЖАНИЕ 3 СЕК.
+// ======================================
+
+const HOLD_DURATION = 3000;
+
+let holdTimer = null;
+let holdRaf = null;
+let holdStart = 0;
+let holdTriggered = false;
+let holdPointerId = null;
+
+function resetHold() {
+    if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+    }
+
+    if (holdRaf) {
+        cancelAnimationFrame(holdRaf);
+        holdRaf = null;
+    }
+
+    holdPointerId = null;
+    newButton.classList.remove('holding');
+    newButton.style.setProperty('--hold-progress', '0%');
+}
+
+function startHold(e) {
+    if (holdTimer) return;
+
+    holdTriggered = false;
+    holdStart = performance.now();
+    holdPointerId = e.pointerId;
+
+    newButton.classList.add('holding');
+
+    const tick = () => {
+        if (!holdTimer && holdTriggered) return;
+
+        const elapsed = performance.now() - holdStart;
+        const pct = Math.min(100, (elapsed / HOLD_DURATION) * 100);
+
+        newButton.style.setProperty('--hold-progress', pct + '%');
+
+        if (elapsed >= HOLD_DURATION) {
+            triggerHold();
+            return;
+        }
+
+        holdRaf = requestAnimationFrame(tick);
+    };
+
+    holdRaf = requestAnimationFrame(tick);
+
+    holdTimer = setTimeout(() => {
+        triggerHold();
+    }, HOLD_DURATION);
+}
+
+function triggerHold() {
+    if (holdTriggered) return;
+    holdTriggered = true;
+
+    resetHold();
+
+    showSolution();
+}
+
+newButton.addEventListener('pointerdown', e => {
+    e.preventDefault();
+
+    try { newButton.setPointerCapture(e.pointerId); } catch (_) {}
+
+    startHold(e);
+});
+
+newButton.addEventListener('pointerup', e => {
+    if (holdTriggered) {
+        resetHold();
+        return;
+    }
+
+    if (holdTimer) {
+        resetHold();
+
+        hideWinButton();
+        stopFireworks();
+        hideSolution();
+
+        document.body.classList.remove('fx-win');
+
+        level++;
+
+        const C = clampSize(+colsInput.value, 2, 30);
+        const R = clampSize(+rowsInput.value, 2, 30);
+
+        generate(C, R);
+
+        say('Новый уровень готов!');
+    }
+});
+
+newButton.addEventListener('pointercancel', () => {
+    resetHold();
+});
+
+newButton.addEventListener('pointerleave', e => {
+    if (holdPointerId !== null && e.pointerType === 'mouse') {
+        resetHold();
+    }
+});
+
+
+// ======================================
+// РЕСАЙЗ
+// ======================================
+
+let resizeTimer = null;
+
+window.addEventListener('resize', () => {
+    if (fireworksCanvas.classList.contains('active')) resizeFireworks();
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(layoutBoard, 80);
+});
+
+
+// ======================================
+// СТАРТ
+// ======================================
+
+updateFullscreenButton();
+generate(6, 12);
+requestAnimationFrame(layoutBoard);
+
+})();
+
+</script>
+
+</body>
+</html>
